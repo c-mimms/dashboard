@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text-color: #e0e0e0;
+            --accent-color: #00bcd4;
+            --success-color: #4caf50;
+            --error-color: #f44336;
+            --border-radius: 8px;
+            --aws-color: #ff9900;
+            --nav-bg: #252525;
+            --muted: #888;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        h1,
+        h2,
+        h3 {
+            margin-top: 0;
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background-color: var(--card-bg);
+            border-bottom: 1px solid #333;
+        }
+
+        .nav-bar {
+            background-color: var(--nav-bg);
+            display: flex;
+            padding: 0 20px;
+            border-bottom: 1px solid #333;
+            overflow-x: auto;
+        }
+
+        .nav-item {
+            padding: 12px 18px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #888;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .nav-item:hover {
+            color: var(--text-color);
+        }
+
+        .nav-item.active {
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+            background: rgba(0, 188, 212, 0.05);
+        }
+
+        .tab-content {
+            flex-grow: 1;
+            padding: 15px;
+            display: none;
+            overflow: hidden;
+        }
+
+        .tab-content.active {
+            display: grid;
+        }
+
+        #tab-overview.active {
+            grid-template-columns: 320px 1fr;
+            gap: 15px;
+        }
+
+        #tab-messages.active {
+            display: block;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .online {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .offline {
+            background-color: var(--error-color);
+            color: white;
+        }
+
+        .sidebar,
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow: hidden;
+        }
+
+        .scrollable {
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .process-item {
+            background: #252525;
+            margin-bottom: 8px;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border-left: 3px solid var(--accent-color);
+        }
+
+        .resource-item {
+            background: #252525;
+            margin-bottom: 10px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border-left: 3px solid var(--aws-color);
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 5px;
+        }
+
+        .cost-tag {
+            font-family: monospace;
+            background: #333;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.85rem;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+            border: 1px solid #333;
+        }
+
+        .log-tab-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .loading-more {
+            text-align: center;
+            padding: 10px;
+            color: #888;
+            font-size: 0.85rem;
+            display: none;
+        }
+
+        .log-viewer {
+            background: #000;
+            color: #d1d1d1;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+            padding: 15px;
+            flex-grow: 1;
+            overflow-y: auto;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #222;
+        }
+
+        .bot-log-text {
+            color: #4caf50;
+        }
+
+        .gemini-log-text {
+            color: #64b5f6;
+        }
+
+        .btn {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: #444;
+        }
+
+        .btn-danger {
+            background: var(--error-color);
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .filter-row input,
+        .filter-row select {
+            background: #111;
+            border: 1px solid #333;
+            color: var(--text-color);
+            border-radius: 4px;
+            font-size: 0.8rem;
+            padding: 6px 8px;
+            min-width: 110px;
+        }
+
+        .messages-layout {
+            height: 100%;
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 15px;
+        }
+
+        .context-list {
+            overflow-y: auto;
+            border: 1px solid #2a2a2a;
+            border-radius: 6px;
+            background: #111;
+            padding: 8px;
+            min-height: 240px;
+        }
+
+        .context-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            border: 1px solid #2d2d2d;
+            border-radius: 6px;
+            background: #1f1f1f;
+            cursor: pointer;
+        }
+
+        .context-item.active {
+            border-color: var(--accent-color);
+            box-shadow: inset 0 0 0 1px rgba(0, 188, 212, 0.35);
+        }
+
+        .context-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 0.78rem;
+        }
+
+        .pill {
+            display: inline-block;
+            border: 1px solid #444;
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 0.72rem;
+            color: #ccc;
+            margin-right: 4px;
+        }
+
+        .pill.error {
+            border-color: #8b2f2f;
+            color: #ff9c9c;
+        }
+
+        .context-preview {
+            color: #cfcfcf;
+            font-size: 0.8rem;
+            line-height: 1.3;
+            max-height: 3.9em;
+            overflow: hidden;
+        }
+
+        .context-meta,
+        .messages-meta {
+            color: var(--muted);
+            font-size: 0.78rem;
+            margin-bottom: 8px;
+        }
+
+        .messages-viewer {
+            overflow-y: auto;
+            border: 1px solid #2a2a2a;
+            border-radius: 6px;
+            background: #111;
+            padding: 10px;
+            flex-grow: 1;
+        }
+
+        .message-item {
+            border: 1px solid #2d2d2d;
+            border-left: 3px solid #444;
+            background: #1b1b1b;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .message-item.user {
+            border-left-color: #4caf50;
+        }
+
+        .message-item.bot {
+            border-left-color: #64b5f6;
+        }
+
+        .message-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .message-content {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: #ddd;
+            font-size: 0.84rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        .message-error {
+            color: #ff9c9c;
+            font-size: 0.78rem;
+            margin-top: 6px;
+        }
+
+        .empty-state {
+            color: #777;
+            text-align: center;
+            margin-top: 18px;
+            font-size: 0.86rem;
+        }
+
+        details {
+            margin-top: 8px;
+        }
+
+        details summary {
+            color: #bbb;
+            cursor: pointer;
+            font-size: 0.78rem;
+        }
+
+        details pre {
+            margin-top: 6px;
+            background: #0c0c0c;
+            border: 1px solid #222;
+            border-radius: 4px;
+            padding: 8px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 240px;
+            overflow: auto;
+            font-size: 0.76rem;
+            color: #c9e6ff;
+        }
+
+        @media (max-width: 1100px) {
+            #tab-overview.active {
+                grid-template-columns: 1fr;
+            }
+
+            .messages-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div style="display:flex; align-items:center; gap:15px;">
+            <h1 style="margin:0; font-size:1.4rem;">Gemini Bot</h1>
+            <div id="bot-status" class="status-badge offline">OFFLINE</div>
+        </div>
+        <div id="current-time" style="font-size:0.85rem; color:#888;"></div>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" data-tab="tab-overview" onclick="showTab('tab-overview', this)">Overview</div>
+        <div class="nav-item" data-tab="tab-bot-logs" onclick="showTab('tab-bot-logs', this)">Bot Logs</div>
+        <div class="nav-item" data-tab="tab-gemini-logs" onclick="showTab('tab-gemini-logs', this)">Gemini Responses</div>
+        <div class="nav-item" data-tab="tab-messages" onclick="showTab('tab-messages', this)">Messages</div>
+    </div>
+
+    <div id="tab-overview" class="tab-content active">
+        <div class="sidebar">
+            <div class="card" style="flex: 0 0 auto;">
+                <h2>Bot Instance</h2>
+                <div id="bot-info">
+                    <p>Loading...</p>
+                </div>
+            </div>
+            <div class="card scrollable">
+                <h2>Active Processes</h2>
+                <div id="gemini-processes">
+                    <p>None running</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="card summary-card" style="flex: 0 0 auto;">
+                <h2 style="color:var(--aws-color)">AWS Cost Summary</h2>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px;">
+                    <div>
+                        <div style="font-size:0.8rem; color:#aaa;">Estimated Weekly</div>
+                        <div id="total-weekly" style="font-size:1.5rem; font-weight:bold;">$0.00</div>
+                    </div>
+                    <div>
+                        <div style="font-size:0.8rem; color:#aaa;">Estimated Monthly</div>
+                        <div id="total-monthly" style="font-size:1.5rem; font-weight:bold; color:var(--success-color)">$0.00</div>
+                    </div>
+                    <div>
+                        <div style="font-size:0.8rem; color:#aaa;">Current MTD</div>
+                        <div id="current-mtd" style="font-size:1.5rem; font-weight:bold; color:var(--accent-color)">$0.00</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card scrollable">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h2 style="margin:0;">Deployed Resources</h2>
+                    <button class="btn" onclick="updateAWS()">Refresh</button>
+                </div>
+                <div id="aws-resources">
+                    <p>Fetching resources...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-bot-logs" class="tab-content">
+        <div class="log-tab-container card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2>System Logs (bot.log)</h2>
+                <div>
+                    <select id="filter-bot" class="btn" style="margin-right:10px;" onchange="applyFilter('bot', this.value)">
+                        <option value="all">All Contexts</option>
+                    </select>
+                    <button class="btn" onclick="clearLog('bot-log')">Clear View</button>
+                </div>
+            </div>
+            <div id="bot-log" class="log-viewer bot-log-text"></div>
+        </div>
+    </div>
+
+    <div id="tab-gemini-logs" class="tab-content">
+        <div class="log-tab-container card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2>Gemini Activity (gemini_responses.log)</h2>
+                <div>
+                    <select id="filter-gemini" class="btn" style="margin-right:10px;" onchange="applyFilter('gemini', this.value)">
+                        <option value="all">All Contexts</option>
+                    </select>
+                    <button class="btn" onclick="clearLog('gemini-log')">Clear View</button>
+                </div>
+            </div>
+            <div id="gemini-log" class="log-viewer gemini-log-text"></div>
+        </div>
+    </div>
+
+    <div id="tab-messages" class="tab-content">
+        <div class="messages-layout">
+            <div class="card">
+                <h2>Contexts</h2>
+                <div class="filter-row">
+                    <input id="ctx-filter-search" type="text" placeholder="Search content or author">
+                    <select id="ctx-filter-status">
+                        <option value="all">Status: all</option>
+                        <option value="idle">Status: idle</option>
+                        <option value="running">Status: running</option>
+                    </select>
+                    <select id="ctx-filter-source">
+                        <option value="all">Latest: all</option>
+                        <option value="user">Latest: user</option>
+                        <option value="bot">Latest: bot</option>
+                    </select>
+                    <input id="ctx-filter-channel" type="text" placeholder="Channel ID">
+                    <input id="ctx-filter-thread" type="text" placeholder="Thread ID">
+                    <button class="btn" onclick="loadMessageContexts(true)">Apply</button>
+                    <button class="btn" onclick="resetMessageContextFilters()">Reset</button>
+                </div>
+                <div id="messages-context-summary" class="context-meta">No context data loaded yet.</div>
+                <div id="messages-context-list" class="context-list"></div>
+                <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+                    <button id="messages-load-more-contexts" class="btn" onclick="loadMessageContexts(false)">Load More</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Context Messages</h2>
+                <div id="messages-context-meta" class="messages-meta">Select a context on the left to inspect messages.</div>
+                <div class="filter-row">
+                    <select id="msg-filter-source">
+                        <option value="all">Source: all</option>
+                        <option value="user">Source: user</option>
+                        <option value="bot">Source: bot</option>
+                    </select>
+                    <select id="msg-filter-delivery">
+                        <option value="all">Delivery: all</option>
+                        <option value="pending">Delivery: pending</option>
+                        <option value="sent">Delivery: sent</option>
+                        <option value="failed">Delivery: failed</option>
+                    </select>
+                    <input id="msg-filter-search" type="text" placeholder="Search message content">
+                    <button class="btn" onclick="loadContextMessages(true)">Apply</button>
+                    <button class="btn" onclick="resetContextMessageFilters()">Reset</button>
+                    <button id="messages-load-more" class="btn" onclick="loadContextMessages(false)">Load Older</button>
+                </div>
+                <div id="messages-list" class="messages-viewer">
+                    <div class="empty-state">No context selected.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const botStatus = document.getElementById('bot-status');
+        const botInfo = document.getElementById('bot-info');
+        const geminiProcesses = document.getElementById('gemini-processes');
+        const botLog = document.getElementById('bot-log');
+        const geminiLog = document.getElementById('gemini-log');
+        const awsResources = document.getElementById('aws-resources');
+        const totalWeekly = document.getElementById('total-weekly');
+        const totalMonthly = document.getElementById('total-monthly');
+        const currentMtd = document.getElementById('current-mtd');
+
+        const contextListEl = document.getElementById('messages-context-list');
+        const contextSummaryEl = document.getElementById('messages-context-summary');
+        const contextMetaEl = document.getElementById('messages-context-meta');
+        const messagesListEl = document.getElementById('messages-list');
+        const loadMoreContextsBtn = document.getElementById('messages-load-more-contexts');
+        const loadMoreMessagesBtn = document.getElementById('messages-load-more');
+
+        let currentTab = 'tab-overview';
+
+        function showTab(tabId, navEl = null) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+
+            const activeNav = navEl || document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+            if (activeNav) activeNav.classList.add('active');
+
+            if (tabId === 'tab-messages' && messageState.contexts.length === 0 && !messageState.loadingContexts) {
+                loadMessageContexts(true);
+            }
+        }
+
+        const offsets = { bot: 0, gemini: 0 };
+        const hasMore = { bot: true, gemini: true };
+        const isLoading = { bot: false, gemini: false };
+        const userContexts = { bot: new Set(), gemini: new Set() };
+        let activeFilters = { bot: 'all', gemini: 'all' };
+
+        const messageState = {
+            contexts: [],
+            contextsOffset: 0,
+            contextsHasMore: true,
+            loadingContexts: false,
+            selectedContextId: null,
+            messagesOffset: 0,
+            messagesHasMore: true,
+            loadingMessages: false,
+            contextMessages: []
+        };
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+
+        function formatTs(ts) {
+            if (!ts) return '-';
+            const n = Number(ts);
+            if (!Number.isFinite(n)) return '-';
+            return new Date(n * 1000).toLocaleString();
+        }
+
+        function shortId(id) {
+            if (!id) return '-';
+            return String(id).length > 14 ? `${String(id).slice(0, 8)}...${String(id).slice(-4)}` : String(id);
+        }
+
+        function applyFilter(type, value) {
+            activeFilters[type] = value;
+            const element = type === 'bot' ? botLog : geminiLog;
+            for (let i = 0; i < element.children.length; i++) {
+                const child = element.children[i];
+                if (value === 'all') {
+                    child.style.display = '';
+                } else {
+                    child.style.display = child.dataset.ctx === value ? '' : 'none';
+                }
+            }
+        }
+
+        function extractContextAndUpdateUI(type, text) {
+            const match = text.match(/\[Ctx:\s*([^\]]+)\]/);
+            if (match) {
+                const ctx = match[1];
+                if (!userContexts[type].has(ctx)) {
+                    userContexts[type].add(ctx);
+                    const sel = document.getElementById(`filter-${type}`);
+                    const opt = document.createElement('option');
+                    opt.value = ctx;
+                    opt.textContent = ctx;
+                    sel.appendChild(opt);
+                }
+                return ctx;
+            }
+            return null;
+        }
+
+        function clearLog(id) {
+            document.getElementById(id).innerHTML = '';
+            const type = id === 'bot-log' ? 'bot' : 'gemini';
+            offsets[type] = 0;
+            hasMore[type] = true;
+            userContexts[type] = new Set();
+            const sel = document.getElementById(`filter-${type}`);
+            sel.innerHTML = '<option value="all">All Contexts</option>';
+            activeFilters[type] = 'all';
+            loadLogs(type, true);
+        }
+
+        function appendLog(element, text, prepend = false) {
+            const div = document.createElement('div');
+            div.textContent = text;
+
+            const type = element === botLog ? 'bot' : 'gemini';
+            const ctx = extractContextAndUpdateUI(type, text);
+            if (ctx) {
+                div.dataset.ctx = ctx;
+                if (activeFilters[type] !== 'all' && activeFilters[type] !== ctx) {
+                    div.style.display = 'none';
+                }
+            } else if (activeFilters[type] !== 'all') {
+                div.style.display = 'none';
+            }
+
+            if (prepend) {
+                element.insertBefore(div, element.firstChild);
+            } else {
+                element.appendChild(div);
+                element.scrollTop = element.scrollHeight;
+            }
+
+            if (element.children.length > 2000) {
+                if (prepend) element.removeChild(element.lastChild);
+                else element.removeChild(element.firstChild);
+            }
+        }
+
+        async function loadLogs(type, isInitial = false) {
+            if (isLoading[type] || !hasMore[type]) return;
+            isLoading[type] = true;
+
+            const elementId = type === 'bot' ? 'bot-log' : 'gemini-log';
+            const viewer = document.getElementById(elementId);
+            const oldHeight = viewer.scrollHeight;
+
+            try {
+                const loaderId = `loader-${type}`;
+                let loader = document.getElementById(loaderId);
+                if (!loader && !isInitial) {
+                    loader = document.createElement('div');
+                    loader.id = loaderId;
+                    loader.className = 'loading-more';
+                    loader.textContent = 'Loading more logs...';
+                    viewer.parentElement.insertBefore(loader, viewer);
+                }
+                if (loader) loader.style.display = 'block';
+
+                const response = await fetch(`/api/logs/${type}?offset=${offsets[type]}&limit=50`);
+                const data = await response.json();
+
+                if (data.lines && data.lines.length > 0) {
+                    const linesToPrepend = [...data.lines].reverse();
+                    for (const line of linesToPrepend) appendLog(viewer, line, true);
+
+                    offsets[type] = data.next_offset;
+                    hasMore[type] = data.has_more;
+
+                    const newHeight = viewer.scrollHeight;
+                    viewer.scrollTop = isInitial ? viewer.scrollHeight : (newHeight - oldHeight);
+                } else {
+                    hasMore[type] = false;
+                }
+
+                if (loader) {
+                    loader.style.display = 'none';
+                    if (!hasMore[type]) {
+                        loader.textContent = 'No more logs';
+                        loader.style.display = 'block';
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                isLoading[type] = false;
+            }
+        }
+
+        async function updateStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+
+                if (data.bot_online) {
+                    botStatus.textContent = 'ONLINE';
+                    botStatus.className = 'status-badge online';
+                    botInfo.innerHTML = `
+                        <div style="margin-bottom:10px; font-size:0.9rem;">
+                            <strong>PID:</strong> ${data.bot.pid} | <strong>Status:</strong> ${escapeHtml(data.bot.status)}
+                        </div>
+                        <div style="display:flex; gap:15px; margin-bottom:12px;">
+                            <div>CPU: <span style="color:var(--accent-color)">${data.bot.cpu.toFixed(1)}%</span></div>
+                            <div>RAM: <span style="color:var(--accent-color)">${data.bot.memory.toFixed(1)}MB</span></div>
+                        </div>
+                        <button class="btn btn-danger" onclick="killProcess(${data.bot.pid})" style="width:100%">Terminate Bot</button>
+                    `;
+                } else {
+                    botStatus.textContent = 'OFFLINE';
+                    botStatus.className = 'status-badge offline';
+                    botInfo.innerHTML = '<p style="color:#666">Bot process not found.</p>';
+                }
+
+                if (data.gemini_processes && data.gemini_processes.length > 0) {
+                    geminiProcesses.innerHTML = data.gemini_processes.map(p => `
+                        <div class="process-item">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                <span style="font-weight:bold; color:var(--accent-color)">${escapeHtml(p.name)}</span>
+                                <span style="color:#666;">#${p.pid}</span>
+                            </div>
+                            <div style="font-size:0.7rem; color:#888; margin-bottom:8px; word-break: break-all;">${escapeHtml(p.cmd || '')}</div>
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <div style="font-size:0.75rem;">CPU: ${p.cpu.toFixed(1)}% | RAM: ${p.memory.toFixed(1)}MB</div>
+                                <button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="killProcess(${p.pid})">Kill</button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    geminiProcesses.innerHTML = '<p style="color:#555; text-align:center; margin-top:20px;">No other project processes</p>';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function updateAWS() {
+            try {
+                const response = await fetch('/api/aws/resources');
+                const data = await response.json();
+
+                if (data.status === 'error') {
+                    awsResources.innerHTML = `<p style="color:var(--error-color)">Error: ${escapeHtml(data.message)}</p>`;
+                    return;
+                }
+
+                totalWeekly.textContent = `$${(data.total_weekly || 0).toFixed(2)}`;
+                totalMonthly.textContent = `$${(data.total_monthly || 0).toFixed(2)}`;
+                currentMtd.textContent = `$${(data.current_mtd || 0).toFixed(2)}`;
+
+                if (data.resources && data.resources.length > 0) {
+                    awsResources.innerHTML = data.resources.map(r => `
+                        <div class="resource-item">
+                            <div>
+                                <div style="font-weight:bold; color:var(--aws-color);">${escapeHtml(r.name)}</div>
+                                <div style="font-size:0.75rem; color:#888;">${escapeHtml(r.type)} | ${escapeHtml(r.id)}</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div class="cost-tag">$${r.monthly_cost.toFixed(2)}/mo</div>
+                            </div>
+                            <div style="font-size:0.8rem; color:#aaa; grid-column: 1 / -1; margin-top:4px;">${escapeHtml(r.details)}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    awsResources.innerHTML = '<p style="color:#555; text-align:center; margin-top:20px;">No deployed resources found.</p>';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function killProcess(pid) {
+            if (!confirm(`Kill process ${pid}?`)) return;
+            await fetch(`/api/kill/${pid}`, { method: 'POST' });
+            updateStatus();
+        }
+
+        function connectWS() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
+            socket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'log') {
+                    const type = data.log_type;
+                    offsets[type]++;
+                    appendLog(type === 'bot' ? botLog : geminiLog, data.content);
+                }
+            };
+            socket.onclose = () => setTimeout(connectWS, 2000);
+        }
+
+        function resetMessageContextFilters() {
+            document.getElementById('ctx-filter-search').value = '';
+            document.getElementById('ctx-filter-status').value = 'all';
+            document.getElementById('ctx-filter-source').value = 'all';
+            document.getElementById('ctx-filter-channel').value = '';
+            document.getElementById('ctx-filter-thread').value = '';
+            loadMessageContexts(true);
+        }
+
+        function resetContextMessageFilters() {
+            document.getElementById('msg-filter-source').value = 'all';
+            document.getElementById('msg-filter-delivery').value = 'all';
+            document.getElementById('msg-filter-search').value = '';
+            loadContextMessages(true);
+        }
+
+        function renderContextList() {
+            contextListEl.innerHTML = '';
+            if (messageState.contexts.length === 0) {
+                contextListEl.innerHTML = '<div class="empty-state">No contexts match the current filters.</div>';
+                return;
+            }
+
+            for (const ctx of messageState.contexts) {
+                const item = document.createElement('div');
+                item.className = `context-item${ctx.id === messageState.selectedContextId ? ' active' : ''}`;
+                item.onclick = () => selectContext(ctx.id);
+
+                const latest = ctx.latest_content || '(no content)';
+                item.innerHTML = `
+                    <div class="context-top">
+                        <span><strong>${escapeHtml(shortId(ctx.id))}</strong></span>
+                        <span class="pill">${escapeHtml(ctx.status || 'unknown')}</span>
+                    </div>
+                    <div style="font-size:0.75rem; color:#999; margin-bottom:6px;">
+                        ch:${escapeHtml(ctx.reply_channel_id || '-')} | th:${escapeHtml(ctx.reply_thread_id || '-')}
+                    </div>
+                    <div style="margin-bottom:6px;">
+                        <span class="pill">total ${ctx.message_count || 0}</span>
+                        <span class="pill">user ${ctx.user_count || 0}</span>
+                        <span class="pill">bot ${ctx.bot_count || 0}</span>
+                        ${(ctx.failed_count || 0) > 0 ? `<span class="pill error">failed ${ctx.failed_count}</span>` : ''}
+                    </div>
+                    <div style="font-size:0.73rem; color:#888; margin-bottom:4px;">
+                        latest: ${escapeHtml(ctx.latest_source || '-')} @ ${escapeHtml(formatTs(ctx.latest_timestamp))}
+                    </div>
+                    <div class="context-preview">${escapeHtml(latest)}</div>
+                `;
+                contextListEl.appendChild(item);
+            }
+        }
+
+        async function loadMessageContexts(reset = false) {
+            if (messageState.loadingContexts) return;
+            if (!reset && !messageState.contextsHasMore) return;
+
+            messageState.loadingContexts = true;
+            try {
+                if (reset) {
+                    messageState.contexts = [];
+                    messageState.contextsOffset = 0;
+                    messageState.contextsHasMore = true;
+                }
+
+                const params = new URLSearchParams({
+                    status: document.getElementById('ctx-filter-status').value,
+                    latest_source: document.getElementById('ctx-filter-source').value,
+                    channel_id: document.getElementById('ctx-filter-channel').value.trim(),
+                    thread_id: document.getElementById('ctx-filter-thread').value.trim(),
+                    search: document.getElementById('ctx-filter-search').value.trim(),
+                    offset: String(messageState.contextsOffset),
+                    limit: '30'
+                });
+
+                const resp = await fetch(`/api/messages/contexts?${params.toString()}`);
+                const data = await resp.json();
+
+                if (data.status && data.status !== 'ok') {
+                    contextSummaryEl.textContent = `Error loading contexts: ${data.message || 'unknown error'}`;
+                    messageState.contextsHasMore = false;
+                    return;
+                }
+
+                const incoming = data.contexts || [];
+                messageState.contexts = reset ? incoming : messageState.contexts.concat(incoming);
+                messageState.contextsOffset = data.next_offset || (messageState.contextsOffset + incoming.length);
+                messageState.contextsHasMore = Boolean(data.has_more);
+
+                contextSummaryEl.textContent = `${messageState.contexts.length} context(s) loaded${messageState.contextsHasMore ? ' (more available)' : ''}.`;
+                renderContextList();
+
+                if ((!messageState.selectedContextId || reset) && messageState.contexts.length > 0) {
+                    selectContext(messageState.contexts[0].id);
+                }
+            } catch (err) {
+                console.error(err);
+                contextSummaryEl.textContent = `Error loading contexts: ${err}`;
+            } finally {
+                messageState.loadingContexts = false;
+                loadMoreContextsBtn.disabled = !messageState.contextsHasMore;
+                loadMoreContextsBtn.textContent = messageState.contextsHasMore ? 'Load More' : 'No More';
+            }
+        }
+
+        function selectContext(contextId) {
+            messageState.selectedContextId = contextId;
+            renderContextList();
+            loadContextMessages(true);
+        }
+
+        function renderMessageList() {
+            messagesListEl.innerHTML = '';
+            if (messageState.contextMessages.length === 0) {
+                messagesListEl.innerHTML = '<div class="empty-state">No messages for this context and filter set.</div>';
+                return;
+            }
+
+            for (const msg of messageState.contextMessages) {
+                const row = document.createElement('div');
+                row.className = `message-item ${msg.source === 'user' ? 'user' : 'bot'}`;
+                const payloadText = msg.raw_discord_payload ? JSON.stringify(msg.raw_discord_payload, null, 2) : '';
+
+                row.innerHTML = `
+                    <div class="message-head">
+                        <span><strong>${escapeHtml(msg.source || '-')}</strong> | ${escapeHtml(msg.author || '-')}</span>
+                        <span>${escapeHtml(formatTs(msg.timestamp))}</span>
+                    </div>
+                    <div class="message-head">
+                        <span>message: ${escapeHtml(shortId(msg.id))}</span>
+                        <span>delivery: ${escapeHtml(msg.delivery_status || '-')}</span>
+                        <span>channel:${escapeHtml(msg.channel_id || '-')} thread:${escapeHtml(msg.thread_id || '-')}</span>
+                    </div>
+                    <pre class="message-content">${escapeHtml(msg.content || '')}</pre>
+                    ${msg.delivery_error ? `<div class="message-error">delivery_error: ${escapeHtml(msg.delivery_error)}</div>` : ''}
+                    ${payloadText ? `<details><summary>Raw payload</summary><pre>${escapeHtml(payloadText)}</pre></details>` : ''}
+                `;
+                messagesListEl.appendChild(row);
+            }
+        }
+
+        async function loadContextMessages(reset = false) {
+            if (!messageState.selectedContextId) {
+                contextMetaEl.textContent = 'Select a context on the left to inspect messages.';
+                messagesListEl.innerHTML = '<div class="empty-state">No context selected.</div>';
+                return;
+            }
+            if (messageState.loadingMessages) return;
+            if (!reset && !messageState.messagesHasMore) return;
+
+            messageState.loadingMessages = true;
+            try {
+                if (reset) {
+                    messageState.contextMessages = [];
+                    messageState.messagesOffset = 0;
+                    messageState.messagesHasMore = true;
+                }
+
+                const params = new URLSearchParams({
+                    source: document.getElementById('msg-filter-source').value,
+                    delivery: document.getElementById('msg-filter-delivery').value,
+                    search: document.getElementById('msg-filter-search').value.trim(),
+                    offset: String(messageState.messagesOffset),
+                    limit: '100'
+                });
+
+                const resp = await fetch(`/api/messages/context/${encodeURIComponent(messageState.selectedContextId)}?${params.toString()}`);
+                const data = await resp.json();
+
+                if (data.status && data.status !== 'ok') {
+                    contextMetaEl.textContent = `Error: ${data.message || 'Unable to load context messages'}`;
+                    messageState.messagesHasMore = false;
+                    return;
+                }
+
+                const incoming = data.messages || [];
+                messageState.contextMessages = reset ? incoming : messageState.contextMessages.concat(incoming);
+                messageState.messagesOffset = data.next_offset || (messageState.messagesOffset + incoming.length);
+                messageState.messagesHasMore = Boolean(data.has_more);
+
+                const ctx = data.context || {};
+                const s = data.summary || {};
+                contextMetaEl.textContent =
+                    `ctx=${ctx.id || '-'} | status=${ctx.status || '-'} | ch=${ctx.reply_channel_id || '-'} | th=${ctx.reply_thread_id || '-'} | ` +
+                    `messages=${s.total_messages || 0}, user=${s.user_messages || 0}, bot=${s.bot_messages || 0}, failed=${s.failed_messages || 0}`;
+
+                renderMessageList();
+            } catch (err) {
+                console.error(err);
+                contextMetaEl.textContent = `Error loading messages: ${err}`;
+            } finally {
+                messageState.loadingMessages = false;
+                loadMoreMessagesBtn.disabled = !messageState.messagesHasMore;
+                loadMoreMessagesBtn.textContent = messageState.messagesHasMore ? 'Load Older' : 'No More';
+            }
+        }
+
+        setInterval(updateStatus, 3000);
+        setInterval(() => {
+            document.getElementById('current-time').textContent = new Date().toLocaleString();
+        }, 1000);
+
+        botLog.addEventListener('scroll', () => {
+            if (botLog.scrollTop === 0) loadLogs('bot');
+        });
+
+        geminiLog.addEventListener('scroll', () => {
+            if (geminiLog.scrollTop === 0) loadLogs('gemini');
+        });
+
+        updateStatus();
+        updateAWS();
+        connectWS();
+
+        loadLogs('bot', true);
+        loadLogs('gemini', true);
+    </script>
+</body>
+
+</html>

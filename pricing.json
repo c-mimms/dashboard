@@ -1,0 +1,12 @@
+{
+    "ec2": {
+        "t2.micro": 0.0116,
+        "t3.micro": 0.0104,
+        "t2.small": 0.023,
+        "t3.small": 0.0208
+    },
+    "s3": {
+        "storage_gb_month": 0.023,
+        "base_monthly_cost": 0.05
+    }
+}
