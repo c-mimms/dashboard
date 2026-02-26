@@ -10,8 +10,13 @@ from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
 from pydantic import BaseModel
+from datetime import datetime, timedelta
 
 app = FastAPI()
+
+# Cache for AWS resources to save Cost Explorer API costs
+# { "data": ..., "expires": datetime }
+_aws_cache = {"data": None, "expires": None}
 
 app.add_middleware(
     CORSMiddleware,
@@ -193,6 +198,12 @@ async def get_status():
 
 @app.get("/api/aws/resources")
 async def get_aws_resources():
+    global _aws_cache
+    now = datetime.now()
+    
+    if _aws_cache["data"] and _aws_cache["expires"] > now:
+        return _aws_cache["data"]
+
     resources = []
     total_weekly = 0
     total_monthly = 0
@@ -201,9 +212,7 @@ async def get_aws_resources():
     try:
         # Get Current MTD Cost from Cost Explorer
         ce = boto3.client('ce', region_name='us-east-1')
-        from datetime import datetime, timedelta
         
-        now = datetime.now()
         start_of_month = now.replace(day=1).strftime('%Y-%m-%d')
         end_of_day = (now + timedelta(days=1)).strftime('%Y-%m-%d')
         
@@ -270,12 +279,18 @@ async def get_aws_resources():
     except Exception as e:
         return {"status": "error", "message": str(e)}
         
-    return {
+    result = {
         "resources": resources,
         "total_weekly": total_weekly,
         "total_monthly": total_monthly,
-        "current_mtd": current_mtd
+        "current_mtd": current_mtd,
+        "cached_until": (now + timedelta(hours=1)).isoformat()
     }
+    
+    _aws_cache["data"] = result
+    _aws_cache["expires"] = now + timedelta(hours=1)
+    
+    return result
 
 @app.get("/api/logs/{log_type}")
 async def get_logs(log_type: str, offset: int = 0, limit: int = 50):
@@ -642,49 +657,7 @@ async def kill_process(pid: int):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
-class GameResult(BaseModel):
-    slots_filled: int
-    win: bool
 
-@app.post("/api/number-slots/record")
-async def record_game(result: GameResult):
-    conn = _get_db_connection()
-    try:
-        conn.execute(
-            "INSERT INTO number_slots_game_stats (slots_filled, win) VALUES (?, ?)",
-            (result.slots_filled, result.win)
-        )
-        conn.commit()
-    finally:
-        conn.close()
-    return {"status": "ok"}
-
-@app.get("/api/number-slots/stats")
-async def get_game_stats():
-    conn = _get_db_connection()
-    try:
-        # Get distribution of slots filled for failures
-        rows = conn.execute(
-            "SELECT slots_filled, COUNT(*) as count FROM number_slots_game_stats WHERE win = 0 GROUP BY slots_filled ORDER BY slots_filled"
-        ).fetchall()
-        
-        # Also get total wins and total games
-        summary = conn.execute(
-            "SELECT COUNT(*) as total, SUM(CASE WHEN win = 1 THEN 1 ELSE 0 END) as wins FROM number_slots_game_stats"
-        ).fetchone()
-        
-        distribution = {row["slots_filled"]: row["count"] for row in rows}
-        
-        # Ensure all possible slot counts (0-19) are present
-        full_distribution = {i: distribution.get(i, 0) for i in range(20)}
-        
-        return {
-            "distribution": full_distribution,
-            "total_games": summary["total"] if summary else 0,
-            "total_wins": summary["wins"] if summary else 0
-        }
-    finally:
-        conn.close()
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
