@@ -12,17 +12,11 @@ The dashboard expects to find the following files in the parent root directory:
 - `.gemini_pids` - Used to track background processes
 - `registry.json` - Used to track deployed projects (AWS Command)
 
-## How to Run
-
-1. Navigate to the **Home Directory** (the parent of `dashboard`):
+2. Start the dashboard from the root directory:
    ```bash
-   cd ~/code/gemini
+   python3 -m uvicorn dashboard.main:app --reload --port 8000
    ```
-
-2. Start the dashboard in the background using `nohup`:
-   ```bash
-   cd dashboard && pkill -f "uvicorn main:app" || true && nohup python3 -m uvicorn main:app --reload --port 8000 > uvicorn.log 2>&1 & echo "[$(date '+%Y-%m-%d %H:%M:%S')] $! - uvicorn main:app --reload - Starting Admin Dashboard" >> ../.gemini_pids
-   ```
+   *Note: If you are already inside the `dashboard` folder, you can use `python3 -m uvicorn main:app --reload --port 8000`.*
 
 3. Access the dashboard at `http://localhost:8000`.
 

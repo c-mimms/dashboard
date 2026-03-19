@@ -53,6 +53,7 @@
             padding: 10px 20px;
             background-color: var(--card-bg);
             border-bottom: 1px solid #333;
+            flex-shrink: 0;
         }
 
         .nav-bar {
@@ -61,6 +62,7 @@
             padding: 0 20px;
             border-bottom: 1px solid #333;
             overflow-x: auto;
+            flex-shrink: 0;
         }
 
         .nav-item {
@@ -89,6 +91,7 @@
             padding: 15px;
             display: none;
             overflow: hidden;
+            min-height: 0;
         }
 
         .tab-content.active {
@@ -443,7 +446,8 @@
     <div class="nav-bar">
         <div class="nav-item active" data-tab="tab-overview" onclick="showTab('tab-overview', this)">Overview</div>
         <div class="nav-item" data-tab="tab-bot-logs" onclick="showTab('tab-bot-logs', this)">Bot Logs</div>
-        <div class="nav-item" data-tab="tab-gemini-logs" onclick="showTab('tab-gemini-logs', this)">Gemini Responses</div>
+        <div class="nav-item" data-tab="tab-gemini-logs" onclick="showTab('tab-gemini-logs', this)">Gemini Responses
+        </div>
         <div class="nav-item" data-tab="tab-messages" onclick="showTab('tab-messages', this)">Messages</div>
     </div>
 
@@ -473,18 +477,23 @@
                     </div>
                     <div>
                         <div style="font-size:0.8rem; color:#aaa;">Estimated Monthly</div>
-                        <div id="total-monthly" style="font-size:1.5rem; font-weight:bold; color:var(--success-color)">$0.00</div>
+                        <div id="total-monthly" style="font-size:1.5rem; font-weight:bold; color:var(--success-color)">
+                            $0.00</div>
                     </div>
                     <div>
                         <div style="font-size:0.8rem; color:#aaa;">Current MTD</div>
-                        <div id="current-mtd" style="font-size:1.5rem; font-weight:bold; color:var(--accent-color)">$0.00</div>
+                        <div id="current-mtd" style="font-size:1.5rem; font-weight:bold; color:var(--accent-color)">
+                            $0.00</div>
                     </div>
                 </div>
             </div>
             <div class="card scrollable">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <h2 style="margin:0;">Deployed Resources</h2>
-                    <button class="btn" onclick="updateAWS()">Refresh</button>
+                    <div style="display:flex; align-items:center; gap: 10px;">
+                        <span id="aws-last-fetched" style="font-size: 0.8rem; color: #888;"></span>
+                        <button class="btn" onclick="updateAWS(true)">Refresh</button>
+                    </div>
                 </div>
                 <div id="aws-resources">
                     <p>Fetching resources...</p>
@@ -498,7 +507,8 @@
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h2>System Logs (bot.log)</h2>
                 <div>
-                    <select id="filter-bot" class="btn" style="margin-right:10px;" onchange="applyFilter('bot', this.value)">
+                    <select id="filter-bot" class="btn" style="margin-right:10px;"
+                        onchange="applyFilter('bot', this.value)">
                         <option value="all">All Contexts</option>
                     </select>
                     <button class="btn" onclick="clearLog('bot-log')">Clear View</button>
@@ -513,7 +523,8 @@
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h2>Gemini Activity (gemini_responses.log)</h2>
                 <div>
-                    <select id="filter-gemini" class="btn" style="margin-right:10px;" onchange="applyFilter('gemini', this.value)">
+                    <select id="filter-gemini" class="btn" style="margin-right:10px;"
+                        onchange="applyFilter('gemini', this.value)">
                         <option value="all">All Contexts</option>
                     </select>
                     <button class="btn" onclick="clearLog('gemini-log')">Clear View</button>
@@ -547,13 +558,15 @@
                 <div id="messages-context-summary" class="context-meta">No context data loaded yet.</div>
                 <div id="messages-context-list" class="context-list"></div>
                 <div style="margin-top:10px; display:flex; justify-content:flex-end;">
-                    <button id="messages-load-more-contexts" class="btn" onclick="loadMessageContexts(false)">Load More</button>
+                    <button id="messages-load-more-contexts" class="btn" onclick="loadMessageContexts(false)">Load
+                        More</button>
                 </div>
             </div>
 
             <div class="card">
                 <h2>Context Messages</h2>
-                <div id="messages-context-meta" class="messages-meta">Select a context on the left to inspect messages.</div>
+                <div id="messages-context-meta" class="messages-meta">Select a context on the left to inspect messages.
+                </div>
                 <div class="filter-row">
                     <select id="msg-filter-source">
                         <option value="all">Source: all</option>
@@ -818,10 +831,18 @@
             }
         }
 
-        async function updateAWS() {
+        async function updateAWS(force = false) {
             try {
-                const response = await fetch('/api/aws/resources');
+                if (force) {
+                    awsResources.innerHTML = '<p>Fetching live Cost Explorer data...</p>';
+                } else {
+                    awsResources.innerHTML = '<p>Fetching live AWS resources...</p>';
+                }
+                const url = force ? '/api/aws/resources?force=true' : '/api/aws/resources';
+                const response = await fetch(url);
                 const data = await response.json();
+
+
 
                 if (data.status === 'error') {
                     awsResources.innerHTML = `<p style="color:var(--error-color)">Error: ${escapeHtml(data.message)}</p>`;
@@ -831,6 +852,12 @@
                 totalWeekly.textContent = `$${(data.total_weekly || 0).toFixed(2)}`;
                 totalMonthly.textContent = `$${(data.total_monthly || 0).toFixed(2)}`;
                 currentMtd.textContent = `$${(data.current_mtd || 0).toFixed(2)}`;
+
+                if (data.last_fetched) {
+                    document.getElementById('aws-last-fetched').textContent = `Cost Explorer Last Fetched: ${new Date(data.last_fetched).toLocaleString()}`;
+                } else {
+                    document.getElementById('aws-last-fetched').textContent = 'Cost Explorer Not Fetched (Click Refresh)';
+                }
 
                 if (data.resources && data.resources.length > 0) {
                     awsResources.innerHTML = data.resources.map(r => `

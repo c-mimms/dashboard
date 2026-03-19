@@ -1,0 +1,64 @@
+{
+    "resources": [
+        {
+            "type": "EC2 Instance",
+            "name": "Clicker Siege Server",
+            "id": "i-02b6744ab4aca6435",
+            "details": "t2.micro - stopped",
+            "weekly_cost": 0,
+            "monthly_cost": 0
+        },
+        {
+            "type": "S3 Bucket",
+            "name": "background-task-scheduler-20260227071757684200000001",
+            "id": "background-task-scheduler-20260227071757684200000001",
+            "details": "Standard Storage",
+            "weekly_cost": 0.0125,
+            "monthly_cost": 0.05
+        },
+        {
+            "type": "S3 Bucket",
+            "name": "chris-timezone-map-2026-v1",
+            "id": "chris-timezone-map-2026-v1",
+            "details": "Standard Storage",
+            "weekly_cost": 0.0125,
+            "monthly_cost": 0.05
+        },
+        {
+            "type": "S3 Bucket",
+            "name": "clicker-siege-code-302205098862",
+            "id": "clicker-siege-code-302205098862",
+            "details": "Standard Storage",
+            "weekly_cost": 0.0125,
+            "monthly_cost": 0.05
+        },
+        {
+            "type": "S3 Bucket",
+            "name": "gemini-design-background-task-scheduler",
+            "id": "gemini-design-background-task-scheduler",
+            "details": "Standard Storage",
+            "weekly_cost": 0.0125,
+            "monthly_cost": 0.05
+        },
+        {
+            "type": "S3 Bucket",
+            "name": "llm-pre-processor-20260227072011081400000001",
+            "id": "llm-pre-processor-20260227072011081400000001",
+            "details": "Standard Storage",
+            "weekly_cost": 0.0125,
+            "monthly_cost": 0.05
+        },
+        {
+            "type": "S3 Bucket",
+            "name": "swede-backup-service",
+            "id": "swede-backup-service",
+            "details": "Standard Storage",
+            "weekly_cost": 0.0125,
+            "monthly_cost": 0.05
+        }
+    ],
+    "total_weekly": 0.0875,
+    "total_monthly": 0.35,
+    "current_mtd": 1.2616475651,
+    "last_fetched": "2026-02-27T07:50:36.733354"
+}

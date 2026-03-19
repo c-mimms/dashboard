@@ -14,9 +14,7 @@ from datetime import datetime, timedelta
 
 app = FastAPI()
 
-# Cache for AWS resources to save Cost Explorer API costs
-# { "data": ..., "expires": datetime }
-_aws_cache = {"data": None, "expires": None}
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -197,33 +195,56 @@ async def get_status():
     }
 
 @app.get("/api/aws/resources")
-async def get_aws_resources():
-    global _aws_cache
+async def get_aws_resources(force: bool = False):
     now = datetime.now()
+    cache_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aws_cache.json")
     
-    if _aws_cache["data"] and _aws_cache["expires"] > now:
-        return _aws_cache["data"]
+    cached_data = None
+    if os.path.exists(cache_file):
+        try:
+            with open(cache_file, "r") as f:
+                cached_data = json.load(f)
+        except Exception:
+            pass
+
+    current_mtd = 0
+    last_fetched = None
+
+    if cached_data:
+        current_mtd = cached_data.get("current_mtd", 0)
+        last_fetched = cached_data.get("last_fetched")
 
     resources = []
     total_weekly = 0
     total_monthly = 0
-    current_mtd = 0
-    
+
     try:
-        # Get Current MTD Cost from Cost Explorer
-        ce = boto3.client('ce', region_name='us-east-1')
-        
-        start_of_month = now.replace(day=1).strftime('%Y-%m-%d')
-        end_of_day = (now + timedelta(days=1)).strftime('%Y-%m-%d')
-        
-        cost_response = ce.get_cost_and_usage(
-            TimePeriod={'Start': start_of_month, 'End': end_of_day},
-            Granularity='MONTHLY',
-            Metrics=['UnblendedCost']
-        )
-        
-        if cost_response.get('ResultsByTime'):
-            current_mtd = float(cost_response['ResultsByTime'][0]['Total']['UnblendedCost']['Amount'])
+        if force or current_mtd == 0:
+            # Get Current MTD Cost from Cost Explorer only if forced or missing
+            ce = boto3.client('ce', region_name='us-east-1')
+            
+            start_of_month = now.replace(day=1).strftime('%Y-%m-%d')
+            end_of_day = (now + timedelta(days=1)).strftime('%Y-%m-%d')
+            
+            cost_response = ce.get_cost_and_usage(
+                TimePeriod={'Start': start_of_month, 'End': end_of_day},
+                Granularity='MONTHLY',
+                Metrics=['UnblendedCost']
+            )
+            
+            if cost_response.get('ResultsByTime'):
+                current_mtd = float(cost_response['ResultsByTime'][0]['Total']['UnblendedCost']['Amount'])
+                last_fetched = now.isoformat()
+                
+                # Save just the cost explorer data to cache
+                try:
+                    with open(cache_file, "w") as f:
+                        json.dump({
+                            "current_mtd": current_mtd,
+                            "last_fetched": last_fetched
+                        }, f)
+                except Exception:
+                    pass
 
         # EC2 Resources
         ec2 = boto3.client('ec2', region_name='us-east-1')
@@ -284,11 +305,8 @@ async def get_aws_resources():
         "total_weekly": total_weekly,
         "total_monthly": total_monthly,
         "current_mtd": current_mtd,
-        "cached_until": (now + timedelta(hours=1)).isoformat()
+        "last_fetched": last_fetched
     }
-    
-    _aws_cache["data"] = result
-    _aws_cache["expires"] = now + timedelta(hours=1)
     
     return result
 
